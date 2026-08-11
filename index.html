@@ -43,6 +43,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
       <span>Habits</span>
     </button>
+    <button class="nav-btn" data-view="study">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1 2.7 3 6 3s6-2 6-3v-5"/><path d="M22 10v6"/></svg>
+      <span>Study</span>
+    </button>
     <button class="nav-btn" data-view="journal">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M9 7h7M9 11h5"/></svg>
       <span>Journal</span>
@@ -126,6 +130,18 @@
         </div>
         <div id="dashHabits" class="dash-habits"></div>
       </div>
+
+      <div class="card study-dash">
+        <div class="study-dash-left">
+          <div class="card-head" style="margin-bottom:10px">
+            <h3>Study time today</h3>
+            <span class="pill" id="dashStudyPill">0m</span>
+          </div>
+          <div class="study-dash-time"><span id="dashStudyTime">0m</span> <small>of <span id="dashStudyGoal">2h</span> goal</small></div>
+          <div class="study-progress"><div class="study-progress-fill" id="dashStudyFill" style="width:0%"></div></div>
+        </div>
+        <button class="btn-primary" id="dashStudyGo">Open study tracker</button>
+      </div>
     </div>
   </section>
 
@@ -192,6 +208,83 @@
     </div>
     <div class="view-head" style="margin-top: 18px;">
       <span class="week-nav"><button id="habitWeekPrev" class="icon-btn">‹</button><span id="habitWeekLabel" class="week-label"></span><button id="habitWeekNext" class="icon-btn">›</button></span>
+    </div>
+  </section>
+
+  <!-- ---------- STUDY ---------- -->
+  <section id="view-study" class="view">
+    <div class="view-head">
+      <h2>Study tracker</h2>
+      <div class="week-nav">
+        <button id="studyTimerBtn" class="btn-primary">▶ Start session</button>
+        <button id="addStudyBtn" class="btn-ghost">+ Log time</button>
+      </div>
+    </div>
+
+    <div class="study-stats">
+      <div class="card study-stat">
+        <span class="study-stat-label">Today</span>
+        <span class="study-stat-val" id="studyTodayVal">0m</span>
+        <div class="study-progress"><div class="study-progress-fill" id="studyTodayFill" style="width:0%"></div></div>
+        <span class="study-stat-sub" id="studyTodayGoal">0% of goal</span>
+      </div>
+      <div class="card study-stat">
+        <span class="study-stat-label">This week</span>
+        <span class="study-stat-val" id="studyWeekVal">0m</span>
+        <span class="study-stat-sub" id="studyWeekGoal">0h of 0h</span>
+      </div>
+      <div class="card study-stat">
+        <span class="study-stat-label">All time</span>
+        <span class="study-stat-val" id="studyAllVal">0m</span>
+        <span class="study-stat-sub" id="studyAllSub">0 sessions</span>
+      </div>
+      <div class="card study-stat">
+        <span class="study-stat-label">Daily goal</span>
+        <div class="goal-stepper">
+          <button id="goalMinus" class="icon-btn" title="−15 min">−</button>
+          <input id="goalInput" type="number" min="0" max="1440" step="15" value="120">
+          <button id="goalPlus" class="icon-btn" title="+15 min">+</button>
+        </div>
+        <span class="study-stat-sub">minutes per day</span>
+      </div>
+    </div>
+
+    <div class="study-grid">
+      <div class="card study-timer-card">
+        <div class="card-head">
+          <h3>Session timer</h3>
+          <span class="pill" id="studyTimerState">idle</span>
+        </div>
+        <input id="studySubject" class="study-subject-input" type="text" maxlength="40" placeholder="What are you studying? (e.g. Calculus)" autocomplete="off">
+        <div class="study-time" id="studyTimer">00:00:00</div>
+        <div class="pomo-controls">
+          <button id="studyStart" class="btn-primary">Start</button>
+          <button id="studyStop" class="btn-ghost" disabled>Stop &amp; log</button>
+          <button id="studyReset" class="btn-ghost">Reset</button>
+        </div>
+        <p class="pomo-hint" id="studyHint">Start the timer while you study, then stop to log the time automatically.</p>
+      </div>
+
+      <div class="card study-chart-card">
+        <div class="card-head">
+          <h3>Last 7 days</h3>
+          <span class="pill" id="studyChartPill">0m</span>
+        </div>
+        <div id="studyChart" class="study-chart"></div>
+      </div>
+    </div>
+
+    <div class="study-grid">
+      <div class="card">
+        <div class="card-head"><h3>By subject</h3></div>
+        <div id="studySubjects" class="study-subjects"></div>
+        <p id="studySubjectsEmpty" class="empty hidden">No sessions logged yet.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Recent sessions</h3><span class="pill" id="studyListPill"></span></div>
+        <div id="studyList" class="study-list"></div>
+        <p id="studyEmpty" class="empty">No sessions logged yet — start a timer or hit “Log time”. 📚</p>
+      </div>
     </div>
   </section>
 
@@ -292,6 +385,35 @@
         <span class="spacer"></span>
         <button type="button" id="habitCancel" class="btn-ghost">Cancel</button>
         <button type="submit" class="btn-primary">Add habit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ STUDY LOG MODAL ============ -->
+<div class="modal-backdrop hidden" id="studyModal">
+  <div class="modal">
+    <h3>Log study time</h3>
+    <form id="studyForm" autocomplete="off">
+      <label class="field">
+        <span>Subject</span>
+        <input id="studyFormSubject" type="text" list="studySubjectsList" maxlength="40" placeholder="e.g. Mathematics" required>
+        <datalist id="studySubjectsList"></datalist>
+      </label>
+      <div class="modal-row">
+        <label class="field">
+          <span>Date</span>
+          <input id="studyFormDate" type="date" required>
+        </label>
+        <label class="field">
+          <span>Minutes</span>
+          <input id="studyFormMinutes" type="number" min="1" max="1440" value="30" required>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button type="button" id="studyCancel" class="btn-ghost">Cancel</button>
+        <button type="submit" class="btn-primary">Log time</button>
       </div>
     </form>
   </div>

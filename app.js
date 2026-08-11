@@ -52,6 +52,13 @@
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
 
+  function fmtDuration(min) {
+    min = Math.max(0, Math.round(min));
+    if (min < 60) return min + 'm';
+    const h = Math.floor(min / 60), m = min % 60;
+    return m ? h + 'h ' + m + 'm' : h + 'h';
+  }
+
   function toast(msg) {
     const el = document.createElement('div');
     el.className = 'toast';
@@ -102,7 +109,26 @@
         { id: uid(), name: 'Exercise',     icon: '🏃', color: 'emerald', log: {} },
         { id: uid(), name: 'Read 20 pages', icon: '📚', color: 'violet', log: {} }
       ],
-      journal: {}
+      journal: {},
+      study: {
+        goal: 120,
+        sessions: (function () {
+          const out = [];
+          const mk = (subject, minutes, daysAgo) => {
+            const d = new Date(); d.setDate(d.getDate() - daysAgo);
+            out.push({ id: uid(), subject, minutes, date: dateKey(d) });
+          };
+          mk('Calculus', 45, 0);
+          mk('Calculus', 30, 0);
+          mk('Programming', 60, 1);
+          mk('Reading', 25, 1);
+          mk('Calculus', 50, 2);
+          mk('Programming', 90, 3);
+          mk('History', 40, 4);
+          mk('Calculus', 35, 6);
+          return out;
+        })()
+      }
     };
   }
 
@@ -111,7 +137,13 @@
       const raw = localStorage.getItem(LS_KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        if (s && typeof s === 'object' && Array.isArray(s.events) && Array.isArray(s.tasks)) return s;
+        if (s && typeof s === 'object' && Array.isArray(s.events) && Array.isArray(s.tasks)) {
+          // migrate: ensure newer keys exist for data saved before they were added
+          if (!s.study || typeof s.study !== 'object') s.study = { goal: 120, sessions: [] };
+          if (!Array.isArray(s.study.sessions)) s.study.sessions = [];
+          if (typeof s.study.goal !== 'number') s.study.goal = 120;
+          return s;
+        }
       }
     } catch (e) { /* corrupted -> reseed */ }
     const s = seedState();
@@ -132,7 +164,7 @@
 
   /* ---------------- Navigation ---------------- */
   let currentView = 'dashboard';
-  const VIEWS = ['dashboard', 'schedule', 'tasks', 'habits', 'journal'];
+  const VIEWS = ['dashboard', 'schedule', 'tasks', 'habits', 'study', 'journal'];
 
   function switchView(v) {
     currentView = v;
@@ -147,6 +179,7 @@
     schedule: renderSchedule,
     tasks: renderTasks,
     habits: renderHabits,
+    study: renderStudy,
     journal: renderJournal
   };
 
@@ -214,6 +247,15 @@
           '<span class="h-color" style="display:none">' + col.hex + '</span></div>';
       }).join('');
     }
+
+    // study summary
+    const sa = studyAggregate();
+    $('dashStudyTime').textContent = fmtDuration(sa.todayMinutes);
+    $('dashStudyPill').textContent = fmtDuration(sa.todayMinutes);
+    $('dashStudyGoal').textContent = fmtDuration(sa.goal);
+    const sPct = sa.goal > 0 ? Math.min(100, Math.round((sa.todayMinutes / sa.goal) * 100)) : (sa.todayMinutes > 0 ? 100 : 0);
+    $('dashStudyFill').style.width = sPct + '%';
+    $('dashStudyFill').classList.toggle('over', sa.todayMinutes >= sa.goal && sa.goal > 0);
   }
 
   /* =========================================================
@@ -316,6 +358,7 @@
   function closeModals() {
     $('eventModal').classList.add('hidden');
     $('habitModal').classList.add('hidden');
+    $('studyModal').classList.add('hidden');
   }
 
   function saveEvent(e) {
@@ -523,6 +566,205 @@
   }
 
   /* =========================================================
+     STUDY TRACKER
+     ========================================================= */
+  function studyAggregate() {
+    const study = state.study;
+    const today = todayKey();
+    const mon = mondayOf(0);
+    const weekKeys = new Set();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+      weekKeys.add(dateKey(d));
+    }
+    const last7 = []; // {key, label, minutes}
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      last7.push({ key: dateKey(d), label: d.toLocaleDateString(undefined, { weekday: 'narrow' }), minutes: 0 });
+    }
+    const bySubject = {};
+    const byDay7 = {};
+    last7.forEach((b) => { byDay7[b.key] = b; });
+    let todayMinutes = 0, weekMinutes = 0, allMinutes = 0;
+    study.sessions.forEach((s) => {
+      allMinutes += s.minutes;
+      if (s.date === today) todayMinutes += s.minutes;
+      if (weekKeys.has(s.date)) weekMinutes += s.minutes;
+      if (byDay7[s.date]) byDay7[s.date].minutes += s.minutes;
+      bySubject[s.subject] = (bySubject[s.subject] || 0) + s.minutes;
+    });
+    return { todayMinutes, weekMinutes, allMinutes, last7, bySubject, count: study.sessions.length, goal: study.goal, weekKeysCount: 7 };
+  }
+
+  function renderStudy() {
+    const a = studyAggregate();
+    const study = state.study;
+
+    // stat cards
+    $('studyTodayVal').textContent = fmtDuration(a.todayMinutes);
+    $('studyWeekVal').textContent = fmtDuration(a.weekMinutes);
+    $('studyAllVal').textContent = fmtDuration(a.allMinutes);
+    $('studyAllSub').textContent = a.count + ' session' + (a.count === 1 ? '' : 's');
+    const goalPct = a.goal > 0 ? Math.round((a.todayMinutes / a.goal) * 100) : (a.todayMinutes > 0 ? 100 : 0);
+    $('studyTodayFill').style.width = Math.min(100, goalPct) + '%';
+    $('studyTodayFill').classList.toggle('over', a.todayMinutes >= a.goal && a.goal > 0);
+    $('studyTodayGoal').textContent = a.goal > 0 ? goalPct + '% of ' + fmtDuration(a.goal) + ' goal' : 'no daily goal set';
+    const weekGoal = a.goal * 7;
+    $('studyWeekGoal').textContent = weekGoal > 0 ? fmtDuration(a.weekMinutes) + ' of ' + fmtDuration(weekGoal) : 'this week';
+
+    // goal input
+    if (document.activeElement !== $('goalInput')) $('goalInput').value = study.goal;
+
+    // chart
+    const max = Math.max(60, a.last7.reduce((m, b) => Math.max(m, b.minutes), 0));
+    const total7 = a.last7.reduce((s, b) => s + b.minutes, 0);
+    $('studyChartPill').textContent = fmtDuration(total7) + ' total';
+    const today = todayKey();
+    $('studyChart').innerHTML = a.last7.map((b) => {
+      const h = Math.max(b.minutes > 0 ? 6 : 0, Math.round((b.minutes / max) * 100));
+      const isToday = b.key === today;
+      return '<div class="bar-col' + (isToday ? ' today' : '') + '">' +
+        '<div class="bar-track"><div class="bar" style="height:' + h + '%"' + (isToday ? ' data-today="1"' : '') + '></div>' +
+        (b.minutes > 0 ? '<span class="bar-val">' + fmtDuration(b.minutes) + '</span>' : '') + '</div>' +
+        '<span class="bar-label">' + b.label + '</span></div>';
+    }).join('');
+
+    // by subject
+    const subjects = Object.keys(a.bySubject).sort((x, y) => a.bySubject[y] - a.bySubject[x]);
+    const subMax = subjects.length ? a.bySubject[subjects[0]] : 1;
+    $('studySubjectsEmpty').classList.toggle('hidden', subjects.length > 0);
+    const palette = ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6', '#22d3ee', '#fbbf24'];
+    $('studySubjects').innerHTML = subjects.map((name, i) => {
+      const min = a.bySubject[name];
+      const w = Math.round((min / subMax) * 100);
+      const col = palette[i % palette.length];
+      const pctAll = a.allMinutes ? Math.round((min / a.allMinutes) * 100) : 0;
+      return '<div class="subject-row">' +
+        '<div class="subject-top"><span class="subject-name"><span class="subject-dot" style="background:' + col + '"></span>' + esc(name) + '</span>' +
+        '<span class="subject-min"><b>' + fmtDuration(min) + '</b> · ' + pctAll + '%</span></div>' +
+        '<div class="subject-bar"><span style="width:' + w + '%;background:' + col + '"></span></div></div>';
+    }).join('');
+
+    // recent sessions
+    const recent = study.sessions.slice().sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0));
+    $('studyEmpty').classList.toggle('hidden', recent.length > 0);
+    $('studyListPill').textContent = recent.length + ' total';
+    $('studyList').innerHTML = recent.slice(0, 40).map((s) => {
+      const d = parseKey(s.date);
+      const isToday = s.date === today;
+      const label = isToday ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      return '<div class="study-item">' +
+        '<span class="study-item-icon">⏱</span>' +
+        '<span class="study-item-subj">' + esc(s.subject) + '</span>' +
+        '<span class="study-item-date">' + label + '</span>' +
+        '<span class="study-item-min">' + fmtDuration(s.minutes) + '</span>' +
+        '<button class="study-del" data-study-del="' + s.id + '" title="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* -------- Study session timer -------- */
+  const studyTimer = { startedAt: null, elapsed: 0, subject: '', intervalId: null };
+
+  function studyElapsedSec() {
+    return studyTimer.elapsed + (studyTimer.startedAt ? Math.floor((Date.now() - studyTimer.startedAt) / 1000) : 0);
+  }
+
+  function studyTimerRender() {
+    const sec = studyElapsedSec();
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    $('studyTimer').textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+    const running = !!studyTimer.startedAt;
+    $('studyStart').textContent = running ? 'Pause' : (studyTimer.elapsed ? 'Resume' : 'Start');
+    $('studyStart').classList.toggle('running', running);
+    $('studyStop').disabled = sec < 1;
+    $('studyTimerState').textContent = running ? 'running' : (studyTimer.elapsed ? 'paused' : 'idle');
+    $('studyTimerState').classList.toggle('on', running);
+    const hint = running
+      ? 'Studying "' + (studyTimer.subject || 'General') + '" — keep going! Stop when you finish.'
+      : (studyTimer.elapsed ? 'Paused. Resume or stop to log ' + Math.max(1, Math.round(studyElapsedSec() / 60)) + 'm.' : 'Start the timer while you study, then stop to log the time automatically.');
+    $('studyHint').textContent = hint;
+    if ($('studyTimerBtn')) $('studyTimerBtn').textContent = running ? '⏸ Pause' : (studyTimer.elapsed ? '▶ Resume' : '▶ Start session');
+  }
+
+  function studyStartToggle() {
+    if (studyTimer.startedAt) {
+      // pause
+      studyTimer.elapsed += Math.floor((Date.now() - studyTimer.startedAt) / 1000);
+      studyTimer.startedAt = null;
+      clearInterval(studyTimer.intervalId);
+      studyTimer.intervalId = null;
+    } else {
+      const subj = $('studySubject').value.trim();
+      if (!studyTimer.elapsed) studyTimer.subject = subj || 'General';
+      studyTimer.startedAt = Date.now();
+      studyTimer.intervalId = setInterval(studyTimerRender, 1000);
+    }
+    studyTimerRender();
+  }
+
+  function studyStop() {
+    const sec = studyElapsedSec();
+    if (sec < 1) { toast('No time to log yet'); return; }
+    const minutes = Math.max(1, Math.round(sec / 60));
+    const subject = studyTimer.subject || $('studySubject').value.trim() || 'General';
+    state.study.sessions.push({ id: uid(), subject, minutes, date: todayKey() });
+    saveState();
+    studyTimerReset();
+    toast('Logged ' + fmtDuration(minutes) + ' of ' + subject + ' 🎉');
+    renderStudy();
+    if (currentView === 'dashboard') renderDashboard();
+  }
+
+  function studyTimerReset() {
+    clearInterval(studyTimer.intervalId);
+    studyTimer.intervalId = null;
+    studyTimer.startedAt = null;
+    studyTimer.elapsed = 0;
+    studyTimer.subject = '';
+    studyTimerRender();
+  }
+
+  /* -------- Study log modal -------- */
+  function openStudyModal() {
+    $('studyFormSubject').value = $('studySubject').value.trim();
+    $('studyFormDate').value = todayKey();
+    $('studyFormMinutes').value = 30;
+    const subs = Array.from(new Set(state.study.sessions.map((s) => s.subject))).sort();
+    $('studySubjectsList').innerHTML = subs.map((s) => '<option value="' + esc(s) + '">').join('');
+    $('studyModal').classList.remove('hidden');
+    setTimeout(() => $('studyFormSubject').focus(), 60);
+  }
+
+  function saveStudy(e) {
+    e.preventDefault();
+    const subject = $('studyFormSubject').value.trim();
+    const date = $('studyFormDate').value;
+    const minutes = parseInt($('studyFormMinutes').value, 10);
+    if (!subject) { toast('Please enter a subject'); return; }
+    if (!date) { toast('Please pick a date'); return; }
+    if (!minutes || minutes < 1) { toast('Enter a valid number of minutes'); return; }
+    if (minutes > 1440) { toast('Max is 1440 minutes (24h)'); return; }
+    state.study.sessions.push({ id: uid(), subject, minutes, date });
+    saveState();
+    closeModals();
+    renderStudy();
+    if (currentView === 'dashboard') renderDashboard();
+    toast('Logged ' + fmtDuration(minutes) + ' of ' + subject);
+  }
+
+  function changeGoal(delta) {
+    let v = Number($('goalInput').value) || 0;
+    v = Math.max(0, Math.min(1440, v + delta));
+    $('goalInput').value = v;
+    state.study.goal = v;
+    saveState();
+    renderStudy();
+    if (currentView === 'dashboard') renderDashboard();
+  }
+
+  /* =========================================================
      POMODORO TIMER
      ========================================================= */
   const pomo = { mode: 'focus', left: POMO_DUR.focus, running: false, timerId: null };
@@ -590,6 +832,7 @@
       saveState();
       $('userName').value = '';
       pomoReset();
+      studyTimerReset();
       journalDate = todayKey();
       switchView('dashboard');
       toast('All data cleared — fresh start!');
@@ -742,6 +985,44 @@
     $('pomoToggle').addEventListener('click', pomoToggle);
     $('pomoReset').addEventListener('click', pomoReset);
 
+    // study tracker
+    $('studyTimerBtn').addEventListener('click', () => { if (currentView === 'study') studyStartToggle(); else switchView('study'); });
+    $('studyStart').addEventListener('click', studyStartToggle);
+    $('studyStop').addEventListener('click', studyStop);
+    $('studyReset').addEventListener('click', () => {
+      if (studyElapsedSec() > 0 && !confirm('Discard the current study session timer?')) return;
+      studyTimerReset();
+    });
+    $('addStudyBtn').addEventListener('click', openStudyModal);
+    $('studyForm').addEventListener('submit', saveStudy);
+    $('studyCancel').addEventListener('click', closeModals);
+    $('goalMinus').addEventListener('click', () => changeGoal(-15));
+    $('goalPlus').addEventListener('click', () => changeGoal(15));
+    $('goalInput').addEventListener('change', () => {
+      const v = Math.max(0, Math.min(1440, Number($('goalInput').value) || 0));
+      $('goalInput').value = v;
+      state.study.goal = v;
+      saveState();
+      renderStudy();
+      if (currentView === 'dashboard') renderDashboard();
+    });
+    $('studySubject').addEventListener('input', () => {
+      if (!studyTimer.startedAt) studyTimer.subject = $('studySubject').value.trim() || 'General';
+    });
+    $('studyList').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-study-del]');
+      if (!del) return;
+      const s = state.study.sessions.find((x) => x.id === del.dataset.studyDel);
+      if (s && confirm('Delete this session (' + fmtDuration(s.minutes) + ' of ' + s.subject + ')?')) {
+        state.study.sessions = state.study.sessions.filter((x) => x.id !== s.id);
+        saveState();
+        renderStudy();
+        if (currentView === 'dashboard') renderDashboard();
+        toast('Session deleted');
+      }
+    });
+    $('dashStudyGo').addEventListener('click', () => switchView('study'));
+
     // modals: backdrop click + ESC
     document.querySelectorAll('.modal-backdrop').forEach((m) =>
       m.addEventListener('click', (e) => { if (e.target === m) closeModals(); }));
@@ -751,6 +1032,7 @@
     setInterval(() => {
       if (currentView === 'schedule' && state.weekOffset === 0) renderSchedule();
       if (currentView === 'dashboard') renderDashboard();
+      if (currentView === 'study') renderStudy();
     }, 60000);
 
     // initial render
@@ -759,8 +1041,10 @@
     renderSchedule();
     renderTasks();
     renderHabits();
+    renderStudy();
     renderJournal();
     pomoRender();
+    studyTimerRender();
   }
 
   document.addEventListener('DOMContentLoaded', init);
