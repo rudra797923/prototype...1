@@ -14,12 +14,12 @@
   const SLOT_H = 52;             // px per hour
   const TOTAL_H = HOUR_END - HOUR_START;
   const COLORS = [
-    { id: 'indigo',  hex: '#6366f1' },
-    { id: 'cyan',    hex: '#06b6d4' },
-    { id: 'emerald', hex: '#10b981' },
-    { id: 'amber',   hex: '#f59e0b' },
-    { id: 'rose',    hex: '#f43f5e' },
-    { id: 'violet',  hex: '#8b5cf6' }
+    { id: 'indigo',  hex: '#c9a7eb' }, // lilac
+    { id: 'cyan',    hex: '#8fd1b6' }, // mint
+    { id: 'emerald', hex: '#9ad0c0' }, // soft sage
+    { id: 'amber',   hex: '#f7c873' }, // butter
+    { id: 'rose',    hex: '#ff6fae' }, // hot pink
+    { id: 'violet',  hex: '#d8a7eb' }  // lavender
   ];
   const PRIO = { high: 0, medium: 1, low: 2 };
   const POMO_DUR = { focus: 25 * 60, break: 5 * 60 };
