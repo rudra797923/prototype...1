@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DayFlow — Schedule &amp; Daily Tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='42' r='16' fill='none' stroke='white' stroke-width='7'/%3E%3Cpath d='M50 26v-8M34 42h-8M66 42h8M38 30l-6-6M62 30l6-6' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M50 42l12 14' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ SIDEBAR ============ -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="10" r="4.5"/><path d="M12 5.5V2.5M7.5 5.5 5 3M16.5 5.5 19 3M4 10H1M23 10h-3M12 14.5v6"/><path d="M9 20.5h6"/>
+      </svg>
+    </div>
+    <div>
+      <h1>DayFlow</h1>
+      <p>Schedule &amp; tracker</p>
+    </div>
+  </div>
+
+  <nav class="nav" id="nav">
+    <button class="nav-btn active" data-view="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5.5" rx="2"/><rect x="13.5" y="12" width="7.5" height="9" rx="2"/><rect x="3" y="15.5" width="7.5" height="5.5" rx="2"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-btn" data-view="schedule">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 14.5l2.2 2.2 4.8-4.6"/></svg>
+      <span>Schedule</span>
+    </button>
+    <button class="nav-btn" data-view="tasks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 .9.9L6.2 5M3.5 12l.9.9 1.8-1.9M3.5 18l.9.9 1.8-1.9"/></svg>
+      <span>Tasks</span>
+    </button>
+    <button class="nav-btn" data-view="habits">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+      <span>Habits</span>
+    </button>
+    <button class="nav-btn" data-view="journal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M9 7h7M9 11h5"/></svg>
+      <span>Journal</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-foot">
+    <div class="name-box">
+      <span class="name-label">Your name</span>
+      <input id="userName" type="text" maxlength="24" placeholder="Add your name…" autocomplete="off">
+    </div>
+    <button id="resetData" class="reset-btn" title="Remove all saved data">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      Reset all data
+    </button>
+    <p class="saved-note">Autosaved in your browser</p>
+  </div>
+</aside>
+
+<!-- ============ MAIN ============ -->
+<main class="main">
+
+  <!-- ---------- DASHBOARD ---------- -->
+  <section id="view-dashboard" class="view active">
+    <div class="dash-grid">
+      <div class="card hero-card">
+        <p class="greet" id="greetText">Good morning 👋</p>
+        <h2 class="hero-date" id="heroDate">Monday, August 11</h2>
+        <p class="hero-sub" id="heroSub">Here's what today looks like.</p>
+        <form id="quickTaskForm" class="quick-task" autocomplete="off">
+          <input id="quickTaskInput" type="text" placeholder="Quick add a task for today…" maxlength="120">
+          <button type="submit" class="btn-primary">Add</button>
+        </form>
+      </div>
+
+      <div class="card ring-card">
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#6366f1"/>
+                <stop offset="100%" stop-color="#22d3ee"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="60" cy="60" r="52"/>
+            <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52"/>
+          </svg>
+          <div class="ring-center">
+            <span id="ringPct">0%</span>
+            <small>tasks done</small>
+          </div>
+        </div>
+        <p class="ring-stats"><b id="statDone">0</b> of <b id="statTotal">0</b> tasks completed today</p>
+      </div>
+
+      <div class="card timeline-card">
+        <div class="card-head">
+          <h3>Today's schedule</h3>
+          <span class="pill" id="timelineCount"></span>
+        </div>
+        <div id="todayTimeline" class="timeline"></div>
+      </div>
+
+      <div class="card pomo-card">
+        <div class="card-head">
+          <h3>Focus timer</h3>
+          <span class="pill" id="pomoModeLabel">Focus</span>
+        </div>
+        <div class="pomo-time" id="pomoTime">25:00</div>
+        <div class="pomo-controls">
+          <button id="pomoToggle" class="btn-primary">Start</button>
+          <button id="pomoReset" class="btn-ghost">Reset</button>
+        </div>
+        <p class="pomo-hint" id="pomoHint">25 min of deep work, then a 5 min break.</p>
+      </div>
+
+      <div class="card habits-mini">
+        <div class="card-head">
+          <h3>Habits today</h3>
+          <span class="pill" id="dashHabitCount"></span>
+        </div>
+        <div id="dashHabits" class="dash-habits"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- SCHEDULE ---------- -->
+  <section id="view-schedule" class="view">
+    <div class="view-head">
+      <h2>Weekly schedule</h2>
+      <div class="week-nav">
+        <button id="weekPrev" class="icon-btn" title="Previous week">‹</button>
+        <span id="weekLabel" class="week-label">Week</span>
+        <button id="weekNext" class="icon-btn" title="Next week">›</button>
+        <button id="weekToday" class="btn-ghost">Today</button>
+      </div>
+    </div>
+    <div class="card schedule-card">
+      <div id="scheduleGrid" class="schedule-grid"></div>
+      <p class="schedule-hint">Tip: click any empty slot to add an event. Click an event to edit or delete it.</p>
+    </div>
+  </section>
+
+  <!-- ---------- TASKS ---------- -->
+  <section id="view-tasks" class="view">
+    <div class="view-head">
+      <h2>Tasks</h2>
+      <span class="pill" id="taskCount"></span>
+    </div>
+    <div class="card">
+      <form id="taskForm" class="task-form" autocomplete="off">
+        <input id="taskTitle" type="text" placeholder="What needs to be done?" maxlength="120" required>
+        <input id="taskDate" type="date" title="Due date (optional)">
+        <select id="taskPriority" title="Priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+        <button type="submit" class="btn-primary">Add task</button>
+      </form>
+      <div class="filter-chips" id="taskFilters">
+        <button class="chip active" data-f="all">All</button>
+        <button class="chip" data-f="active">Active</button>
+        <button class="chip" data-f="done">Done</button>
+      </div>
+      <div id="taskList" class="task-list"></div>
+      <p id="taskEmpty" class="empty hidden">No tasks here yet — add one above! ✨</p>
+    </div>
+  </section>
+
+  <!-- ---------- HABITS ---------- -->
+  <section id="view-habits" class="view">
+    <div class="view-head">
+      <h2>Habits</h2>
+      <button id="addHabitBtn" class="btn-primary">+ New habit</button>
+    </div>
+    <div class="card">
+      <div class="habit-week-head">
+        <span>Habit</span>
+        <span class="habit-days">
+          <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+        </span>
+        <span class="habit-stats-head">Stats</span>
+      </div>
+      <div id="habitList" class="habit-list"></div>
+      <p id="habitEmpty" class="empty hidden">No habits yet. Add one to start tracking! 🌱</p>
+    </div>
+    <div class="view-head" style="margin-top: 18px;">
+      <span class="week-nav"><button id="habitWeekPrev" class="icon-btn">‹</button><span id="habitWeekLabel" class="week-label"></span><button id="habitWeekNext" class="icon-btn">›</button></span>
+    </div>
+  </section>
+
+  <!-- ---------- JOURNAL ---------- -->
+  <section id="view-journal" class="view">
+    <div class="view-head">
+      <h2>Journal</h2>
+      <div class="week-nav">
+        <button id="journalPrev" class="icon-btn">‹</button>
+        <span id="journalDateLabel" class="week-label">Today</span>
+        <button id="journalNext" class="icon-btn">›</button>
+        <button id="journalToday" class="btn-ghost">Today</button>
+      </div>
+    </div>
+    <div class="journal-grid">
+      <div class="card journal-editor">
+        <textarea id="journalText" placeholder="How was your day? Wins, struggles, ideas, gratitude — write it all down here. It's saved automatically."></textarea>
+        <div class="journal-foot">
+          <span id="journalSaved" class="saved-hint">Ready</span>
+          <span class="journal-chars" id="journalChars"></span>
+        </div>
+      </div>
+      <div class="card journal-list-card">
+        <h3>Past entries</h3>
+        <div id="journalList" class="journal-list"></div>
+        <p id="journalEmpty" class="empty">No entries yet. Write your first one! ✍️</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ EVENT MODAL ============ -->
+<div class="modal-backdrop hidden" id="eventModal">
+  <div class="modal">
+    <h3 id="eventModalTitle">New event</h3>
+    <form id="eventForm" autocomplete="off">
+      <label class="field">
+        <span>Title</span>
+        <input id="eventTitle" type="text" maxlength="80" placeholder="e.g. Team standup" required>
+      </label>
+      <div class="modal-row">
+        <label class="field">
+          <span>Day</span>
+          <select id="eventDay">
+            <option value="0">Monday</option>
+            <option value="1">Tuesday</option>
+            <option value="2">Wednesday</option>
+            <option value="3">Thursday</option>
+            <option value="4">Friday</option>
+            <option value="5">Saturday</option>
+            <option value="6">Sunday</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-row">
+        <label class="field">
+          <span>Start</span>
+          <input id="eventStart" type="time" value="09:00">
+        </label>
+        <label class="field">
+          <span>End</span>
+          <input id="eventEnd" type="time" value="10:00">
+        </label>
+      </div>
+      <label class="field">
+        <span>Color</span>
+        <div id="eventColors" class="color-swatches"></div>
+      </label>
+      <div class="modal-actions">
+        <button type="button" id="eventDelete" class="btn-danger hidden">Delete</button>
+        <span class="spacer"></span>
+        <button type="button" id="eventCancel" class="btn-ghost">Cancel</button>
+        <button type="submit" class="btn-primary">Save event</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ HABIT MODAL ============ -->
+<div class="modal-backdrop hidden" id="habitModal">
+  <div class="modal">
+    <h3>New habit</h3>
+    <form id="habitForm" autocomplete="off">
+      <label class="field">
+        <span>Habit name</span>
+        <input id="habitName" type="text" maxlength="40" placeholder="e.g. Morning run" required>
+      </label>
+      <label class="field">
+        <span>Icon (emoji)</span>
+        <input id="habitIcon" type="text" maxlength="4" placeholder="🏃">
+      </label>
+      <label class="field">
+        <span>Color</span>
+        <div id="habitColors" class="color-swatches"></div>
+      </label>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button type="button" id="habitCancel" class="btn-ghost">Cancel</button>
+        <button type="submit" class="btn-primary">Add habit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toastWrap" class="toast-wrap"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
