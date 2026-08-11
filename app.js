@@ -1,12 +1,13 @@
 /* =========================================================
-   DayFlow — Schedule & Daily Tracker
+   Study Forever — Schedule & Daily Tracker
    Vanilla JS, no dependencies. Data persists in localStorage.
    ========================================================= */
 (function () {
   'use strict';
 
   /* ---------------- Constants ---------------- */
-  const LS_KEY = 'dayflow.v1';
+  const LS_KEY = 'studyforever.v1';
+  const LS_KEY_LEGACY = 'dayflow.v1';
   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const DAYS_FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const HOUR_START = 6;          // 6:00 AM first slot
@@ -134,7 +135,12 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(LS_KEY);
+      let raw = localStorage.getItem(LS_KEY);
+      // migrate data saved under the old app name
+      if (!raw) {
+        const legacy = localStorage.getItem(LS_KEY_LEGACY);
+        if (legacy) { localStorage.setItem(LS_KEY, legacy); localStorage.removeItem(LS_KEY_LEGACY); raw = legacy; }
+      }
       if (raw) {
         const s = JSON.parse(raw);
         if (s && typeof s === 'object' && Array.isArray(s.events) && Array.isArray(s.tasks)) {
@@ -828,6 +834,7 @@
     $('resetData').addEventListener('click', () => {
       if (!confirm('Delete ALL your data (schedule, tasks, habits, journal)? This cannot be undone.')) return;
       localStorage.removeItem(LS_KEY);
+      localStorage.removeItem(LS_KEY_LEGACY);
       state = seedState();
       saveState();
       $('userName').value = '';

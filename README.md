@@ -1,4 +1,4 @@
-# DayFlow — Schedule & Daily Tracker
+# Study Forever — Schedule & Daily Tracker
 
 A complete, self-contained schedule and daily tracker that runs entirely in your browser.
 No server, no account, no dependencies — all data is autosaved to your browser's
@@ -35,7 +35,8 @@ Then open http://localhost:8080
 - `styles.css` — dark responsive theme
 - `app.js` — all logic (vanilla JS, zero dependencies)
 
-Everything is stored under the `dayflow.v1` key in localStorage. Use the
+Everything is stored under the `studyforever.v1` key in localStorage (data from the
+older `dayflow.v1` key is migrated automatically on first load). Use the
 **Reset all data** button in the sidebar to wipe everything and start fresh.
 
 ## First run
